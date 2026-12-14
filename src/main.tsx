@@ -34,6 +34,7 @@ function App() {
   const [selected, setSelected] = useState<Square | null>(null)
   const [lastMove, setLastMove] = useState<{ from: Square; to: Square } | null>(null)
   const [mode, setMode] = useState<GameMode>('computer')
+  const [orientation, setOrientation] = useState<'w' | 'b'>('w')
   const [level, setLevel] = useState<AiLevel>('beginner')
   const [thinking, setThinking] = useState(false)
   const [promotion, setPromotion] = useState<{ from: Square; to: Square; color: 'w' | 'b' } | null>(null)
@@ -46,6 +47,17 @@ function App() {
   const checkKing = inCheck ? game.board().flat().find(piece => piece?.type === 'k' && piece.color === game.turn())?.square : undefined
   const capturedByWhite = moveHistory.filter(move => move.color === 'w' && move.captured).map(move => symbols[`b${move.captured}`])
   const capturedByBlack = moveHistory.filter(move => move.color === 'b' && move.captured).map(move => symbols[`w${move.captured}`])
+  const boardRanks = orientation === 'w' ? ranks : [...ranks].reverse()
+  const boardFiles = orientation === 'w' ? files : [...files].reverse()
+  const topColor = orientation === 'w' ? 'b' : 'w'
+  const bottomColor = orientation === 'w' ? 'w' : 'b'
+  const playerName = (color: 'w' | 'b') => mode === 'computer'
+    ? color === 'w' ? '你' : '奥利'
+    : color === 'w' ? '白方' : '黑方'
+  const playerDescription = (color: 'w' | 'b') => mode === 'computer'
+    ? color === 'w' ? '白棋 · 先手' : '电脑棋友 · 黑棋'
+    : color === 'w' ? '白棋 · 先手' : '黑棋 · 后手'
+  const capturedPieces = (color: 'w' | 'b') => color === 'w' ? capturedByWhite : capturedByBlack
   const moveRows: Array<{ number: number; white?: string; black?: string }> = []
   for (let index = 0; index < moveHistory.length; index += 2) moveRows.push({ number: index / 2 + 1, white: moveHistory[index]?.san, black: moveHistory[index + 1]?.san })
 
@@ -121,6 +133,8 @@ function App() {
     setPromotion(null); setShowCelebration(false); setThinking(false)
   }
 
+  function flipBoard() { setOrientation(current => current === 'w' ? 'b' : 'w') }
+
   const statusTitle = endMessage?.title || (mode === 'computer' && thinking ? '小伙伴正在想棋…' : inCheck ? (game.turn() === 'w' ? '小心！白方被将军啦' : '小心！黑方被将军啦') : mode === 'local' ? `轮到${game.turn() === 'w' ? '白' : '黑'}方啦` : '轮到你啦')
   const statusText = endMessage?.text || (mode === 'computer' && thinking ? '小骑士正在棋盘上寻找好办法。' : inCheck ? '记得先把自己的国王保护好。' : mode === 'local' ? '两位棋手轮流操作这台设备，点击当前一方的棋子走棋。' : '点击你的白色棋子，再点击要走到的格子。')
 
@@ -132,8 +146,8 @@ function App() {
       {mode === 'computer' && <section className="level-strip" aria-label="选择电脑难度">{levelCards.map((card, index) => <button key={card.id} className={`level-card ${level === card.id ? 'active' : ''}`} onClick={() => changeLevel(card.id)}><span className={`level-avatar avatar-${index}`}>{card.face}</span><span className="level-copy"><b>{card.title}</b><small>{card.description}</small></span><span className="level-stars">{'★'.repeat(card.stars)}<i>{'★'.repeat(4-card.stars)}</i></span></button>)}</section>}
       <section className="game-layout">
         <div className="board-card">
-          <div className="board-topline"><div className="player-tag player-white"><span className="player-icon">♔</span><div><b>{mode === 'computer' ? '你' : '白方'}</b><small>{mode === 'computer' ? '白方 · 先手' : '白棋 · 先手'}</small></div><span className="capture-tray">{capturedByWhite.join(' ')}</span></div><div className="turn-badge"><span className={thinking ? 'thinking-dot' : 'turn-dot'}></span>{thinking ? '思考中' : game.isGameOver() ? '本局结束' : mode === 'computer' ? game.turn() === 'w' ? '你的回合' : '电脑回合' : `${game.turn() === 'w' ? '白' : '黑'}方回合`}</div></div>
-          <div className="chess-board" role="grid" aria-label="国际象棋棋盘">{ranks.flatMap(rank => files.map((file, fileIndex) => {
+          <div className="board-topline"><div className={`player-tag ${topColor === 'w' ? 'player-white' : 'player-black'}`}><span className="player-icon">{topColor === 'w' ? '♔' : '♚'}</span><div><b>{playerName(topColor)}</b><small>{playerDescription(topColor)}</small></div><span className="capture-tray">{capturedPieces(topColor).join(' ')}</span></div><div className="board-top-actions"><button onClick={flipBoard} aria-label="翻转棋盘" aria-pressed={orientation === 'b'}>↻ 翻转</button><div className="turn-badge"><span className={thinking ? 'thinking-dot' : 'turn-dot'}></span>{thinking ? '思考中' : game.isGameOver() ? '本局结束' : mode === 'computer' ? game.turn() === 'w' ? '你的回合' : '电脑回合' : `${game.turn() === 'w' ? '白' : '黑'}方回合`}</div></div></div>
+          <div className="chess-board" role="grid" aria-label={`国际象棋棋盘，${orientation === 'w' ? '白方' : '黑方'}在下方`}>{boardRanks.flatMap(rank => boardFiles.map((file, fileIndex) => {
             const square = `${file}${rank}` as Square
             const piece = game.get(square)
             const isLight = (fileIndex + rank) % 2 === 0
@@ -142,10 +156,10 @@ function App() {
             const isLast = lastMove?.from === square || lastMove?.to === square
             const checked = checkKing === square
             return <button key={square} role="gridcell" aria-label={`${rank}行${file}${piece ? ` ${piece.color === 'w' ? '白' : '黑'}方${piece.type}` : '空格'}`} className={`square ${isLight ? 'square-light' : 'square-dark'} ${isSelected ? 'square-selected' : ''} ${isLast ? 'square-last' : ''} ${checked ? 'king-check' : ''} ${legal ? piece ? 'legal-capture' : 'legal-target' : ''}`} onClick={() => tapSquare(square)} disabled={!canInteract}>
-              {fileIndex === 0 && <span className="coord coord-rank">{rank}</span>}{rank === 1 && <span className="coord coord-file">{file}</span>}{piece && <span className={`chess-piece ${piece.color === 'w' ? 'piece-white' : 'piece-black'}`}>{symbols[`${piece.color}${piece.type}`]}</span>}{legal && !piece && <span className="legal-dot" />}{legal && piece && <span className="capture-ring" />}
+              {fileIndex === 0 && <span className="coord coord-rank">{rank}</span>}{rank === (orientation === 'w' ? 1 : 8) && <span className="coord coord-file">{file}</span>}{piece && <span className={`chess-piece ${piece.color === 'w' ? 'piece-white' : 'piece-black'}`}>{symbols[`${piece.color}${piece.type}`]}</span>}{legal && !piece && <span className="legal-dot" />}{legal && piece && <span className="capture-ring" />}
             </button>
           }))}</div>
-          <div className="board-bottomline"><div className="player-tag player-black"><span className="player-icon">♚</span><div><b>{mode === 'computer' ? '奥利' : '黑方'}</b><small>{mode === 'computer' ? '电脑棋友' : '黑棋 · 后手'}</small></div><span className="capture-tray">{capturedByBlack.join(' ')}</span></div><div className="board-controls"><button onClick={undoTurn} disabled={!past.length || thinking || mode === 'computer' && game.turn() === 'b' && !game.isGameOver()}>↶ 悔棋</button><button onClick={newGame}>⟳ 新游戏</button></div></div>
+          <div className="board-bottomline"><div className={`player-tag ${bottomColor === 'w' ? 'player-white' : 'player-black'}`}><span className="player-icon">{bottomColor === 'w' ? '♔' : '♚'}</span><div><b>{playerName(bottomColor)}</b><small>{playerDescription(bottomColor)}</small></div><span className="capture-tray">{capturedPieces(bottomColor).join(' ')}</span></div><div className="board-controls"><button onClick={undoTurn} disabled={!past.length || thinking || mode === 'computer' && game.turn() === 'b' && !game.isGameOver()}>↶ 悔棋</button><button onClick={newGame}>⟳ 新游戏</button></div></div>
         </div>
         <aside className="coach-panel">
           <div className={`coach-status ${inCheck ? 'status-check' : ''}`}><div className="status-icon">{thinking ? '🤔' : endMessage?.won ? '🥳' : inCheck ? '⚠️' : '💬'}</div><div><b>{statusTitle}</b><p>{statusText}</p></div></div>

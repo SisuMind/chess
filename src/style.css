@@ -7,3 +7,8 @@
 .mode-switch{display:flex;align-items:center;gap:7px;min-height:41px;margin:0 0 9px;padding:5px 7px;border:1px solid #e3eaf4;border-radius:13px;background:#ffffffad}.mode-label{font-size:9px;color:#9aa8bb;font-weight:900;margin:0 5px}.mode-switch button{border:0;border-radius:9px;padding:6px 12px;background:transparent;color:#8795aa;font-size:9px;font-weight:900}.mode-switch button.mode-active{background:#fff3d7;color:#8f7540;box-shadow:0 2px 5px #b6a2601a}.mode-switch small{margin-left:auto;color:#a2aebd;font-size:8px;padding-right:7px}.mode-switch + .level-strip{margin-top:0}
 @media(max-width:720px){.mode-switch{gap:4px;min-height:39px;padding:4px}.mode-label{font-size:8px;margin:0 2px}.mode-switch button{font-size:8px;padding:6px 8px}.mode-switch small{font-size:7px;padding-right:3px}}
 @media(max-width:390px){.mode-switch small{display:none}.mode-switch{justify-content:space-between}.mode-switch button{flex:1}}
+
+.board-top-actions{display:flex;align-items:center;gap:7px}
+.board-top-actions button{border:1px solid #e4eaf3;border-radius:9px;background:#f9fbff;color:#8291ab;padding:6px 9px;font-size:9px;font-weight:900;white-space:nowrap}
+.board-top-actions button:hover{background:#eff4ff;color:#647bbc}
+@media(max-width:720px){.board-top-actions{gap:5px}.board-top-actions button{padding:6px 7px}}
